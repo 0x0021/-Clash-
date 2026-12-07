@@ -1,70 +1,227 @@
 
-
 /**
- * Clash DNS 私有策略追加覆写脚本
+ * ============================================================
+ * DNS Policy Manager
+ * ============================================================
+ * @name       DNS 私有策略管理
+ * @version    1.0.0
+ * @author     0x0021
+ * @description
+ * 为 Mihomo nameserver-policy 追加自定义 DNS 解析策略。
+ *
  * 功能：
- * 1. 为指定域名追加私有 DoH
- * 2. DNS 服务器统一变量管理
- * 3. 保留原有 nameserver-policy
- * 4. 自动去重，重复执行安全
+ * 1. DNS 服务器池集中管理
+ * 2. 多域名共享 DNS 服务器
+ * 3. 保留原有 DNS 配置
+ * 4. 自动合并及去重
+ * 5. 支持全局开关
+ * 6. 配置结构检查及执行日志
+ *
+ * 入口：main(config)
+ * ============================================================
  */
 
 function main(config) {
-  // ==============================
-  // 1. 自定义 DNS 服务器
-  // ==============================
 
-  const PRIVATE_DNS = [
-    "https://api-d.dohcore.com:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
-    "https://108.62.161.127:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
-    "https://api-d.cloudflare-lab.com:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
-    "https://123.254.110.187:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true"
-  ];
+  // ==========================================================
+  // 01. 基础设置
+  // ==========================================================
 
-  // ==============================
-  // 2. 需要应用私有 DNS 的域名
-  // ==============================
+  const SETTINGS = {
+    enabled: true,
 
-  const DOMAIN_POLICY = [
-    "+.quandao.com",
-    "+.jiandaoyun.com"
-  ];
+    // 是否保留并追加原有 DNS
+    append: true,
 
-  // ==============================
-  // 3. 初始化 DNS 配置
-  // ==============================
+    // 是否输出调试日志
+    debug: true
+  };
 
-  if (!config.dns) {
+  // ==========================================================
+  // 02. DNS 服务器池
+  // ==========================================================
+
+  const DNS_SERVERS = {
+
+    // 一分钱私有 DNS
+    private: [
+      "https://api-d.dohcore.com:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
+      "https://108.62.161.127:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
+      "https://api-d.cloudflare-lab.com:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true",
+      "https://123.254.110.187:2096/dns-query/b7c9c309-0a70-4316-ad0a-9da514ffffc9#skip-cert-verify=true"
+    ]
+
+  };
+
+  // ==========================================================
+  // 03. 域名策略映射
+  // ==========================================================
+
+  const DOMAIN_POLICIES = {
+
+    // 一分钱节点域名
+    private: [
+      "+.quandao.com",
+      "+.jiandaoyun.com"
+    ]
+
+  };
+
+  // ==========================================================
+  // 04. 日志工具
+  // ==========================================================
+
+  const log = (...args) => {
+    if (SETTINGS.debug) {
+      console.log("[DNS Policy]", ...args);
+    }
+  };
+
+  // ==========================================================
+  // 05. 基础检查
+  // ==========================================================
+
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("[DNS Policy] Invalid config object");
+  }
+
+  if (!SETTINGS.enabled) {
+    log("功能已关闭，跳过 DNS 注入");
+    return config;
+  }
+
+  // DNS 配置初始化
+  if (!config.dns || typeof config.dns !== "object" || Array.isArray(config.dns)) {
     config.dns = {};
   }
 
-  if (!config.dns["nameserver-policy"]) {
-    config.dns["nameserver-policy"] = {};
+  // nameserver-policy 初始化
+  const policyKey = "nameserver-policy";
+
+  if (
+    !config.dns[policyKey] ||
+    typeof config.dns[policyKey] !== "object" ||
+    Array.isArray(config.dns[policyKey])
+  ) {
+    config.dns[policyKey] = {};
   }
 
-  const policy = config.dns["nameserver-policy"];
+  const policy = config.dns[policyKey];
 
-  // ==============================
-  // 4. 追加策略并去重
-  // ==============================
+  // ==========================================================
+  // 06. DNS 服务器格式检查
+  // ==========================================================
 
-  DOMAIN_POLICY.forEach(domain => {
-    const existing = policy[domain];
+  function validateServers(servers, groupName) {
 
-    if (!existing) {
-      policy[domain] = [...PRIVATE_DNS];
+    if (!Array.isArray(servers)) {
+      log("无效 DNS 服务器列表:", groupName);
+      return [];
+    }
+
+    const valid = [];
+
+    servers.forEach(server => {
+
+      if (typeof server !== "string" || !server.trim()) {
+        log("跳过无效 DNS 地址:", server);
+        return;
+      }
+
+      const value = server.trim();
+
+      if (!/^(https?|tls):\/\//i.test(value)) {
+        log("跳过不支持的 DNS 地址:", value);
+        return;
+      }
+
+      if (!valid.includes(value)) {
+        valid.push(value);
+      }
+
+    });
+
+    return valid;
+  }
+
+  // ==========================================================
+  // 07. 域名策略追加
+  // ==========================================================
+
+  let addedDomains = 0;
+  let addedServers = 0;
+
+  Object.entries(DOMAIN_POLICIES).forEach(([group, domains]) => {
+
+    const servers = validateServers(DNS_SERVERS[group], group);
+
+    if (!servers.length) {
+      log("DNS 服务器池为空:", group);
       return;
     }
 
-    const current = Array.isArray(existing)
-      ? existing
-      : [existing];
+    if (!Array.isArray(domains)) {
+      log("无效域名列表:", group);
+      return;
+    }
 
-    policy[domain] = [
-      ...current,
-      ...PRIVATE_DNS.filter(server => !current.includes(server))
-    ];
+    domains.forEach(domain => {
+
+      if (
+        typeof domain !== "string" ||
+        !domain.trim() ||
+        /[\s/]/.test(domain)
+      ) {
+        log("跳过无效域名:", domain);
+        return;
+      }
+
+      domain = domain.trim();
+
+      const existing = policy[domain];
+
+      // 原有 DNS 转换为数组
+      const current = existing == null
+        ? []
+        : Array.isArray(existing)
+          ? existing
+          : [existing];
+
+      // 合并并去重
+      const merged = SETTINGS.append
+        ? [...current, ...servers]
+        : servers;
+
+      const unique = [
+        ...new Set(merged.filter(
+          item => typeof item === "string" && item.trim()
+        ))
+      ];
+
+      const added = unique.length - current.length;
+
+      if (
+        !Array.isArray(existing) ||
+        unique.length !== current.length ||
+        unique.some((item, index) => item !== current[index])
+      ) {
+        policy[domain] = unique;
+        addedDomains++;
+        addedServers += Math.max(0, added);
+      }
+
+    });
+
   });
+
+  // ==========================================================
+  // 08. 执行结果
+  // ==========================================================
+
+  log("执行完成");
+  log("处理域名:", addedDomains);
+  log("新增 DNS:", addedServers);
+  log("策略总数:", Object.keys(policy).length);
 
   return config;
 }
