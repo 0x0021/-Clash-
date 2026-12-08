@@ -1,10 +1,10 @@
-#!name=DNS 健康监控
-#!desc=检测阿里 DNS 与 Cloudflare DNS 的解析可用性、响应耗时和返回 IP。
+#!name=DNS 诊断中心
+#!desc=多 DNS 解析对比、DoH 链路诊断、解析异常识别及历史趋势。
 #!arguments=国内网站:www.toutiao.com,AI服务:chat.openai.com,代码托管:www.github.com
-#!arguments-desc=分别设置国内网站、AI服务和代码托管平台的测试域名，可按需修改。
+#!arguments-desc=分别设置国内网站、AI服务和代码托管平台的测试域名，不要填写协议头。
 
 [Script]
-DNS健康检查 = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js, argument={{{国内网站}}},{{{AI服务}}},{{{代码托管}}}
+DNS诊断 = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js, argument={{{国内网站}}},{{{AI服务}}},{{{代码托管}}}
 
 [Panel]
-DNS健康监控 = title=DNS 健康监控, content=点击刷新开始检测, script-name=DNS健康检查, update-interval=1800
+DNS诊断面板 = title=DNS 诊断中心, content=点击刷新开始检测, script-name=DNS诊断, update-interval=1800
