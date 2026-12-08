@@ -4,7 +4,7 @@
 #!arguments-desc=分别设置国内网站、AI服务和代码托管平台的测试域名，不要填写协议头。
 
 [Script]
-DNS诊断 = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js, argument={{{国内网站}}},{{{AI服务}}},{{{代码托管}}}
+DNS诊断 = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js?version=v2.0, argument={{{国内网站}}},{{{AI服务}}},{{{代码托管}}}
 
 [Panel]
 DNS诊断面板 = title=DNS 诊断中心, content=点击刷新开始检测, script-name=DNS诊断, update-interval=1800
