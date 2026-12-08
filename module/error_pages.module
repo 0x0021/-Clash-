@@ -5,7 +5,7 @@
 
 [Script]
 
-HTTP(S) 错误页 = type=http-response, pattern=^https?://, requires-body=true, timeout=10, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/main/js/clash-error-page-response.js?v=2.5
+HTTP(S) 错误页 = type=http-response, pattern=^https?://, requires-body=true, timeout=10, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/main/js/clash-error-page-response.js
 
 
 [MITM]

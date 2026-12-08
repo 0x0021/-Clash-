@@ -1,11 +1,21 @@
 
-// DNS Diagnostic Center v2.0
+// DNS Diagnostic Center v2.1 (纯文本增强排版)
 // AliDNS + Cloudflare + Google DNS
 // 功能：解析对比、DoH 链路诊断、历史趋势
 
 const HISTORY_KEY = "dns-diagnostic-center.history";
 const HISTORY_LIMIT = 12;
 const REQUEST_TIMEOUT = 6;
+
+const LINE = "━━━━━━━━━━━━━━━━━━━━";
+
+// 10 格方块条：ratio 为 0~1
+function bar(ratio) {
+  const n = Math.round(Math.max(0, Math.min(1, Number(ratio) || 0)) * 10);
+  let s = "";
+  for (let i = 0; i < 10; i++) s += (i < n ? "█" : "░");
+  return s;
+}
 
 const resolvers = [
   {
@@ -254,16 +264,23 @@ function finish() {
     }
   }
 
-  // 面板内容
+  // 面板内容（纯文本增强排版）
+  const rate = results.length
+    ? success.length / results.length
+    : 0;
+  const timeStr = now.replace("T", " ").slice(0, 19);
+
   let content = "";
 
+  content += LINE + "\n";
+  content += "  ✓ " + success.length + "/" + results.length +
+    " 成功   ✗ " + failed.length + " 失败\n";
+  content += LINE + "\n\n";
+
   content += "【总体状态】\n";
-  content += "检测时间：" + now.replace("T", " ").slice(0, 19) + "\n";
-  content += "检测总数：" + results.length + "\n";
-  content += "成功：" + success.length +
-    "  失败：" + failed.length + "\n";
-  content += "平均响应：" + average + "ms\n";
-  content += "结果差异域名：" + divergenceCount + "\n\n";
+  content += "成功率  " + bar(rate) + "  " + Math.round(rate * 100) + "%\n";
+  content += "平均响应 " + average + "ms  ·  差异域名 " + divergenceCount + "\n";
+  content += "检测时间 " + timeStr + "\n\n";
 
   content += "【DNS 服务对比】\n";
 
@@ -274,23 +291,24 @@ function finish() {
 
     const ok = items.filter(x => x.status === "OK").length;
 
-    content += resolver.name + "：" + ok + "/" + items.length + "\n";
+    content += resolver.name + "  " + bar(items.length ? ok / items.length : 0) +
+      "  " + ok + "/" + items.length + "\n";
 
     items.forEach(x => {
       content +=
-        (x.status === "OK" ? "✓ " : "✗ ") +
+        "  " + (x.status === "OK" ? "✓" : "✗") + " " +
         x.domain + "  " + x.latency + "ms\n";
 
-      content += "  HTTP：" +
+      content += "    HTTP " +
         (x.httpStatus || "无响应") +
-        "  DNS：" +
+        "  DNS " +
         (x.dnsStatus === null ? "-" : x.dnsStatus) +
         "\n";
 
       if (x.ips.length) {
-        content += "  IP：" + x.ips.join(", ") + "\n";
+        content += "    IP " + x.ips.join(", ") + "\n";
       } else {
-        content += "  " + x.message + "\n";
+        content += "    " + x.message + "\n";
       }
     });
 
@@ -301,8 +319,8 @@ function finish() {
 
   comparisons.forEach(x => {
     content += x.domain + "\n";
-    content += "  " + x.status +
-      "（可用 " + x.valid + "/" + x.total + "）\n";
+    content += "  " + bar(x.total ? x.valid / x.total : 0) +
+      "  " + x.status + "（" + x.valid + "/" + x.total + "）\n";
   });
 
   content += "\n【DoH 链路诊断】\n";
@@ -321,8 +339,10 @@ function finish() {
     ).length;
 
     content += resolver.name +
-      "：HTTP 可达 " + reachable + "/" + items.length +
-      "，DNS 成功 " + dnsOK + "/" + items.length + "\n";
+      "  HTTP " + bar(items.length ? reachable / items.length : 0) +
+      " " + reachable + "/" + items.length +
+      "  DNS " + bar(items.length ? dnsOK / items.length : 0) +
+      " " + dnsOK + "/" + items.length + "\n";
   });
 
   content += "\n说明：检测的是外部 DoH 请求链路，";
@@ -330,20 +350,19 @@ function finish() {
   content += "不同 IP 可能由 CDN 或地域调度造成，";
   content += "结果差异不等于确认污染。\n\n";
 
-  content += "【历史趋势】\n";
-  content += "保存记录：" + history.length + "/" + HISTORY_LIMIT + "\n";
-  content += "历史成功率：" + historyRate + "%\n";
-  content += "历史平均耗时：" + historyAvg + "ms\n";
-  content += "历史差异累计：" + historyDivergence + "\n";
-  content += "连续异常次数：" + consecutiveFailures + "\n";
+  content += LINE + "\n【历史趋势】\n";
+  content += "成功率  " + bar(historyRate / 100) + "  " + historyRate + "%\n";
+  content += "平均 " + historyAvg + "ms  ·  差异累计 " + historyDivergence +
+    "  ·  连续异常 " + consecutiveFailures + "\n";
+  content += "记录 " + history.length + "/" + HISTORY_LIMIT + "\n";
 
   history.forEach((x, i) => {
     const time = x.time.replace("T", " ").slice(5, 16);
     content +=
-      "\n" + (i + 1) + ". " + time +
+      (i + 1) + ". " + time +
+      "  " + bar(x.total ? x.success / x.total : 0) +
       "  " + x.success + "/" + x.total +
-      "  " + x.average + "ms" +
-      "  差异 " + x.divergence;
+      "  " + x.average + "ms  差异 " + x.divergence + "\n";
   });
 
   let title = "DNS 诊断正常";
@@ -354,10 +373,12 @@ function finish() {
     title = "DNS 存在异常或差异";
   }
 
-  console.log(
-    "DNS诊断完成：" +
-    success.length + "/" + results.length
-  );
+  if (typeof console !== "undefined" && console.log) {
+    console.log(
+      "DNS诊断完成：" +
+      success.length + "/" + results.length
+    );
+  }
 
   $done({
     title: title,
