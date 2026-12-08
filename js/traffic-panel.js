@@ -64,9 +64,11 @@ $httpClient.get({
     return;
   }
 
-  if (response.statusCode !== 200) {
+  const status = response.statusCode || response.status || 0;
+
+  if (status !== 200) {
     finishError(
-      "HTTP 状态码：" + response.statusCode +
+      "HTTP 状态码：" + status +
       "\n请检查控制器端口和 Secret。"
     );
     return;
