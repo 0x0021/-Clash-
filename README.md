@@ -1,14 +1,14 @@
-# -Clash-
+# 自用 Clash 脚本
 
 自用 Clash / Mihomo 覆写脚本。脚本走 GitHub raw 托管，模块导入即用。
 
 ## 模块
 
-| 模块 / 脚本 | 类型 | 作用 |
-| --- | --- | --- |
-| [dns-health.module](module/dns-health.module) | 模块 | 阿里 / Cloudflare / Google 三家 DoH 解析对比、延迟、结果差异、12 次历史趋势；面板 30 分钟刷新 |
-| [error_pages.module](module/error_pages.module) | 模块 | 4xx / 5xx 响应替换为内嵌中文诊断页；需 HTTPS 解密 |
-| [append-nameserver-policy.js](append-nameserver-policy.js) | 覆写脚本 | 向 `nameserver-policy` 追加私有 DNS，合并去重，支持开关 |
+| 模块 / 脚本 | 类型 | 作用 | 导入 |
+| --- | --- | --- | --- |
+| [dns-health.module](module/dns-health.module) | 模块 | 阿里 / Cloudflare / Google 三家 DoH 解析对比、延迟、结果差异、12 次历史趋势；面板 30 分钟刷新 | [导入到 Clash](hako://install-module?url=https://github.com/0x0021/-Clash-/blob/main/module/dns-health.module) |
+| [error_pages.module](module/error_pages.module) | 模块 | 4xx / 5xx 响应替换为内嵌中文诊断页；需 HTTPS 解密 | [导入到 Clash](hako://install-module?url=https://github.com/0x0021/-Clash-/blob/main/module/error_pages.module) |
+| [append-nameserver-policy.js](append-nameserver-policy.js) | 覆写脚本 | 向 `nameserver-policy` 追加私有 DNS，合并去重，支持开关 | [导入到 Clash](hako://install-module?url=https://github.com/0x0021/-Clash-/blob/main/append-nameserver-policy.js) |
 
 对应脚本在 [`js/`](js/) 目录。
 
