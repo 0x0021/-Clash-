@@ -1,10 +1,10 @@
 #!name=DNS 健康监控
-#!desc=检测阿里 DNS 与 Cloudflare DNS 的解析可用性、响应耗时和返回 IP。支持动态 Panel 展示。
-#!arguments=测试域名:www.baidu.com,openai.com,github.com
-#!arguments-desc=填写需要测试的域名，多个域名使用英文逗号分隔。
+#!desc=检测阿里 DNS 与 Cloudflare DNS 的解析可用性、响应耗时和返回 IP。
+#!arguments=国内网站:www.toutiao.com,AI服务:chat.openai.com,代码托管:www.github.com
+#!arguments-desc=分别设置国内网站、AI服务和代码托管平台的测试域名，可按需修改。
 
 [Script]
-DNS健康检查 = type=generic, timeout=30, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js, argument=www.baidu.com,openai.com,github.com
+DNS健康检查 = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/0x0021/-Clash-/refs/heads/main/js/dns-health.js, argument={{{国内网站}}},{{{AI服务}}},{{{代码托管}}}
 
 [Panel]
 DNS健康监控 = title=DNS 健康监控, content=点击刷新开始检测, script-name=DNS健康检查, update-interval=1800
